@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+  background: #080808;
+}
+
+body {
+  @apply bg-bg font-sans text-fg antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #c6ff00;
+  color: #080808;
+}
+
+:focus-visible {
+  outline: 2px solid #c6ff00;
+  outline-offset: 3px;
+}
+
+@layer components {
+  .reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+  .eyebrow {
+    @apply font-sans text-xs font-semibold uppercase tracking-[0.2em] text-accent;
+  }
+  .grid-bg {
+    background-image: linear-gradient(rgba(245, 245, 240, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245, 245, 240, 0.05) 1px, transparent 1px);
+    background-size: 84px 84px;
+    -webkit-mask-image: radial-gradient(70% 70% at 50% 25%, #000, transparent);
+    mask-image: radial-gradient(70% 70% at 50% 25%, #000, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}

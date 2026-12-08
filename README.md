@@ -46,6 +46,7 @@ cp .env.example .env.local
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Base URL of the KILN Rails API used by the browser (contact form). Defaults to `http://localhost:3001` if unset. |
 | `KILN_API_URL` | `http://localhost:3001` | **Server-only.** Base URL of the Rails API used by the Next.js server for the admin area. Never sent to the browser. Defaults to `http://localhost:3001`. |
+| `KILN_TRUSTED_PROXY_HOPS` | `0` | **Server-only.** Number of trusted proxies in front of Next.js that append to `X-Forwarded-For` (see [Admin area](#admin-area)). `0` = ignore that header. |
 
 Put it in `.env.local` (copy `.env.example`). `.env`, `.env.local` and other `.env.*`
 files are ignored by Git; only `.env.example` is committed.
@@ -154,6 +155,13 @@ There is no sign-up page: admins are created on the backend with `bin/rails admi
   to every `/admin` and `/api/admin` response. The panel layout asks Rails to confirm the
   session on every request; if Rails rejects it you are sent to `/admin/login?expired=1`.
   `POST`/`PATCH` requests from another origin are refused with `403`.
+- **Visitor IP and login rate limits:** the login handler passes the visitor's IP to Rails
+  only as written by your own proxy: with `KILN_TRUSTED_PROXY_HOPS=N` it takes the N-th
+  entry from the right of `X-Forwarded-For`. Entries further left can be forged by the
+  visitor and are never used. Leave it at `0` when nothing sits in front of Next.js
+  (local development); set it to `1` behind a single load balancer or reverse proxy that
+  appends the client address. Rails also locks an account for 15 minutes after 10 failed
+  logins, whatever the IP.
 - **Code:** pages in `app/admin/`, route handlers in `app/api/admin/`, components in
   `components/admin/`, helpers in `lib/admin/` (`server.ts` is used only on the server).
 

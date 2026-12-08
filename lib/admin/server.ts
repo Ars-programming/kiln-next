@@ -3,6 +3,7 @@
 // Next.js server. It is never exposed to browser JavaScript and never logged.
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
+import { clientIpFromForwardedFor, parseTrustedHops } from "./client-ip";
 
 export const SESSION_COOKIE = "kiln_admin_session";
 
@@ -61,11 +62,16 @@ export function clearSessionCookie(res: NextResponse) {
   });
 }
 
-/** First address in X-Forwarded-For / X-Real-IP, if the platform provides one. */
+// Number of trusted proxies in front of this Next.js server (server-only, default 0).
+// 0 = the visitor's X-Forwarded-For is ignored and no client IP is sent to Rails.
+const TRUSTED_PROXY_HOPS = parseTrustedHops(process.env.KILN_TRUSTED_PROXY_HOPS);
+
+/**
+ * The visitor's IP as written by our own trusted proxy, or null. The client-supplied part
+ * of X-Forwarded-For is never used, so it cannot be forged to dodge the Rails rate limits.
+ */
 export function clientIp(req: NextRequest): string | null {
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || req.headers.get("x-real-ip")?.trim() || "";
-  return /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : null;
+  return clientIpFromForwardedFor(req.headers.get("x-forwarded-for"), TRUSTED_PROXY_HOPS);
 }
 
 /** POST/PATCH/DELETE must come from this app's own pages (CSRF defence on top of SameSite=Strict). */

@@ -161,7 +161,9 @@ There is no sign-up page: admins are created on the backend with `bin/rails admi
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`
   to every `/admin` and `/api/admin` response. The panel layout asks Rails to confirm the
   session on every request; if Rails rejects it you are sent to `/admin/login?expired=1`.
-  `POST`/`PATCH` requests from another origin are refused with `403`.
+  `POST`/`PATCH` requests from another origin are refused with `403`: the `Origin` header
+  must equal `SITE_URL`'s origin or match the request's `Host`. `X-Forwarded-Host` is only
+  considered when `KILN_TRUSTED_PROXY_HOPS` is above `0` (`lib/admin/origin.ts`).
 - **Visitor IP and login rate limits:** the login handler passes the visitor's IP to Rails
   only as written by your own proxy: with `KILN_TRUSTED_PROXY_HOPS=N` it takes the N-th
   entry from the right of `X-Forwarded-For`. Entries further left can be forged by the

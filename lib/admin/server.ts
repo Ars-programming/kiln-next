@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { UrlConfigError, resolveUrl } from "../url-config";
 import { clientIpFromForwardedFor, parseTrustedHops } from "./client-ip";
+import { isSameOriginRequest } from "./origin";
 
 export const SESSION_COOKIE = "kiln_admin_session";
 
@@ -89,14 +90,10 @@ export function clientIp(req: NextRequest): string | null {
 
 /** POST/PATCH/DELETE must come from this app's own pages (CSRF defence on top of SameSite=Strict). */
 export function isSameOrigin(req: NextRequest): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return false;
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  try {
-    return !!host && new URL(origin).host === host;
-  } catch {
-    return false;
-  }
+  return isSameOriginRequest((name) => req.headers.get(name), {
+    siteUrl: process.env.KILN_SITE_URL,
+    trustedProxyHops: TRUSTED_PROXY_HOPS,
+  });
 }
 
 export function jsonError(status: number, code: string, message: string, extra?: Record<string, unknown>) {

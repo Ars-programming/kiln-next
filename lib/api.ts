@@ -1,7 +1,8 @@
-// Client for the KILN Rails API. Only public values belong here:
-// NEXT_PUBLIC_* variables are embedded in the browser bundle.
+// Client for the KILN Rails API. Only public values belong here: this runs in the browser.
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(/\/+$/, "");
+// NEXT_PUBLIC_API_URL, validated by next.config.ts (lib/url-config.ts) and built into the
+// page: a production build fails without it, so there is no fallback here.
+const API_URL = process.env.KILN_PUBLIC_API_URL ?? "";
 
 export type InquiryPayload = {
   name: string;
@@ -43,6 +44,13 @@ export async function submitInquiry(payload: InquiryPayload, signal?: AbortSigna
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") return { ok: false, kind: "timeout" };
+    if (process.env.NODE_ENV !== "production") {
+      // Browsers report a CORS rejection exactly like a network failure, so give developers a hint.
+      console.warn(
+        `[KILN] Could not reach the API at ${API_URL || "(same origin)"}. Is the Rails server running, ` +
+          `and does its CORS_ALLOWED_ORIGINS allow ${typeof window === "undefined" ? "this site" : window.location.origin}?`,
+      );
+    }
     return { ok: false, kind: "network" };
   }
 

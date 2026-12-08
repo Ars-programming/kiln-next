@@ -23,7 +23,7 @@ export default function About() {
           {PRINCIPLES.map((p, i) => (
             <li key={p.title}>
               <Reveal delay={i * 100} className="h-full">
-                <div className="flex h-full min-h-[190px] flex-col justify-between rounded-3xl border border-line bg-surface p-6 transition-all duration-500 hover:-translate-y-1.5 hover:border-accent/70">
+                <div className="flex h-full min-h-[190px] flex-col justify-between rounded-3xl border border-line bg-surface p-6">
                   <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-accent" />
                   <div>
                     <h3 className="font-display text-xl font-semibold tracking-tight">{p.title}</h3>

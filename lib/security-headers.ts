@@ -8,6 +8,7 @@ export type Header = { key: string; value: string };
 /** Cloudflare Turnstile serves its script and challenge iframe from this origin. */
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
+/** apiUrl: the validated public API URL (lib/url-config.ts); without it only 'self' may be fetched. */
 type Options = { apiUrl?: string; production: boolean; turnstile?: boolean };
 
 /** Origin (scheme://host:port) of a URL, or null if it isn't an http(s) URL. */
@@ -22,7 +23,7 @@ export function originOf(url: string | undefined): string | null {
 }
 
 export function contentSecurityPolicy({ apiUrl, production, turnstile = false }: Options): string {
-  const api = originOf(apiUrl || "http://localhost:3001");
+  const api = originOf(apiUrl);
   // Next.js inlines small bootstrap scripts in statically rendered pages, so scripts
   // need 'unsafe-inline' (a nonce would force every page to render dynamically).
   // Scripts from any other origin stay blocked. The dev server also needs eval and

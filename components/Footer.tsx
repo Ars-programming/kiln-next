@@ -2,7 +2,7 @@ import { NAV_LINKS, SITE } from "@/lib/data";
 import Container from "./Container";
 import Logo from "./Logo";
 
-const link = "transition-colors duration-200 hover:text-accent";
+const link = "-my-1 py-1 transition-colors duration-200 hover:text-accent";
 
 export default function Footer() {
   return (
@@ -34,9 +34,15 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-16 flex flex-wrap justify-between gap-3 border-t border-line pt-6 text-[13px] text-fg/40">
+        <div className="mt-16 flex flex-col gap-3 border-t border-line pt-6 text-[13px] text-fg/50 md:flex-row md:items-center md:justify-between">
           <span>© {SITE.year} KILN. All rights reserved.</span>
           <span>Portfolio projects shown are fictional concepts.</span>
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-1 w-1 rounded-full bg-accent" />
+            <span>
+              Designed and developed by <span className="text-fg/80">Arsen</span>
+            </span>
+          </span>
         </div>
       </Container>
     </footer>

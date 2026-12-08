@@ -19,7 +19,7 @@ export default function ProjectCard({ project: p, open, onToggle }: Props) {
             className="h-full w-full transition-transform duration-700 group-hover:scale-105"
             style={{ background: p.background }}
           />
-          <span className="absolute left-5 top-5 rounded-full border border-fg/25 bg-bg/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-fg backdrop-blur">
+          <span className="absolute left-5 top-5 rounded-full border border-fg/25 bg-bg/60 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-fg backdrop-blur">
             Fictional concept
           </span>
           <span

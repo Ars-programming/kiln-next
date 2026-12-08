@@ -15,7 +15,7 @@ export default function Process() {
           {STEPS.map((s, i) => (
             <li key={s.n}>
               <Reveal delay={i * 110} className="h-full">
-                <div className="h-full rounded-3xl border border-line bg-bg p-7 transition-all duration-500 hover:-translate-y-1.5 hover:border-accent/70">
+                <div className="h-full rounded-3xl border border-line bg-bg p-7">
                   <span
                     aria-hidden
                     className="block font-display text-7xl font-bold leading-none tracking-tighter text-transparent"

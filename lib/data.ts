@@ -62,19 +62,51 @@ export const PROJECTS: Project[] = [
     category: "Product design",
     summary: "A data-dense analytics product that stays clear under pressure.",
     explores: ["Product strategy", "Interface design", "Interactive prototype"],
-    background: "conic-gradient(from 210deg at 30% 72%, #0d100b, #2b3d08, #0d100b 58%, #c6ff00 100%)",
+    background: "conic-gradient(from 200deg at 78% 22%, #0d100b, #2b3d08, #0d100b 58%, #c6ff00 100%)",
     ink: "#C6FF00",
   },
 ];
 
-export const SERVICES = [
-  { n: "01", title: "Brand strategy", desc: "Positioning, voice and a clear story to build everything else on." },
-  { n: "02", title: "Visual identity", desc: "Logos, typography and systems designed to scale with you." },
-  { n: "03", title: "Web design", desc: "Editorial interfaces designed for clarity and conversion." },
-  { n: "04", title: "Development", desc: "Fast, accessible websites built on modern frameworks." },
-  { n: "05", title: "Product design", desc: "Research-informed flows, prototypes and interface systems." },
-  { n: "06", title: "Motion & content", desc: "Motion and launch assets that carry the brand further." },
-] as const;
+export type Service = { n: string; title: string; desc: string; deliverables: readonly string[] };
+
+export const SERVICES: readonly Service[] = [
+  {
+    n: "01",
+    title: "Brand strategy",
+    desc: "Positioning, voice and a clear story to build everything else on.",
+    deliverables: ["Positioning", "Messaging", "Naming"],
+  },
+  {
+    n: "02",
+    title: "Visual identity",
+    desc: "Logos, typography and systems designed to scale with you.",
+    deliverables: ["Logo systems", "Typography", "Brand guidelines"],
+  },
+  {
+    n: "03",
+    title: "Web design",
+    desc: "Editorial interfaces designed for clarity and conversion.",
+    deliverables: ["UX structure", "Interface design", "Prototypes"],
+  },
+  {
+    n: "04",
+    title: "Development",
+    desc: "Fast, accessible websites built on modern frameworks.",
+    deliverables: ["Next.js & React", "APIs & integrations", "Performance"],
+  },
+  {
+    n: "05",
+    title: "Product design",
+    desc: "Research-informed flows, prototypes and interface systems.",
+    deliverables: ["User flows", "Design systems", "Usability testing"],
+  },
+  {
+    n: "06",
+    title: "Motion & content",
+    desc: "Motion and launch assets that carry the brand further.",
+    deliverables: ["Motion guidelines", "Launch assets", "Social templates"],
+  },
+];
 
 export const PRINCIPLES = [
   { title: "Craft", desc: "Every detail is considered." },

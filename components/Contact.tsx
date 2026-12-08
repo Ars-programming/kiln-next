@@ -43,7 +43,7 @@ function generalError(result: Exclude<InquiryResult, { ok: true }>): string {
 }
 
 const field =
-  "w-full rounded-xl border bg-bg px-4 text-base text-fg placeholder:text-muted/60 transition-colors duration-200 focus:border-accent focus:outline-none";
+  "w-full rounded-xl border bg-bg px-4 text-base text-fg placeholder:text-muted/75 transition-colors duration-200 focus:border-accent focus:outline-none";
 
 const EMPTY: Values = { name: "", email: "", company: "", message: "" };
 
@@ -69,6 +69,12 @@ export default function Contact({ turnstileSiteKey }: Props) {
   // True while the only problem shown is "complete the security check": a new token clears it.
   const awaitingCheck = useRef(false);
 
+  // Moves keyboard and screen-reader focus to the first field that needs fixing.
+  const focusFirstError = (er: Errors) => {
+    const first = (Object.keys(EMPTY) as (keyof Values)[]).find((k) => er[k]);
+    if (first) document.getElementById(`${uid}-${first === "message" ? "msg" : first}`)?.focus();
+  };
+
   // Remember when the form was first shown (client only), for spam timing.
   useEffect(() => {
     if (!done && startedAt.current === null) startedAt.current = Date.now();
@@ -88,7 +94,10 @@ export default function Contact({ turnstileSiteKey }: Props) {
     setErrors(er);
     setFormError(null);
     awaitingCheck.current = false;
-    if (Object.keys(er).length) return;
+    if (Object.keys(er).length) {
+      focusFirstError(er);
+      return;
+    }
 
     if (turnstileSiteKey && !turnstileToken) {
       // Cleared automatically if the check later succeeds (Cloudflare retries after errors).
@@ -129,6 +138,7 @@ export default function Contact({ turnstileSiteKey }: Props) {
           if (msgs?.length) serverErrors[k] = msgs[0];
         });
         setErrors(serverErrors);
+        focusFirstError(serverErrors);
         const unmapped = Object.keys(result.fields).some((k) => !(k in EMPTY));
         if (unmapped || !Object.keys(serverErrors).length) setFormError(generalError(result));
       } else {

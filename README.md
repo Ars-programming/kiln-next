@@ -44,8 +44,9 @@ cp .env.example .env.local
 
 | Variable | Example | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Base URL of the KILN Rails API used by the browser (contact form). Defaults to `http://localhost:3001` if unset. |
-| `KILN_API_URL` | `http://localhost:3001` | **Server-only.** Base URL of the Rails API used by the Next.js server for the admin area. Never sent to the browser. Defaults to `http://localhost:3001`. |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Base URL of the KILN Rails API used by the browser (contact form). Built into the page. **Required for `npm run build`** (https only); in development an empty value means `http://localhost:3001`. |
+| `SITE_URL` | `http://localhost:3000` | Public address of this website: canonical URL, Open Graph/Twitter images, `robots.txt`, `sitemap.xml`. **Required for `npm run build`** (https only); in development an empty value means `http://localhost:3000`. |
+| `KILN_API_URL` | `http://localhost:3001` | **Server-only.** Base URL of the Rails API used by the Next.js server for the admin area. Never sent to the browser. **Required for `npm start`** (production); in development an empty value means `http://localhost:3001`. |
 | `TURNSTILE_SITE_KEY` | (empty) | Public site key of the Cloudflare Turnstile widget, read at build time. **Required for `npm run build`**: the build fails if it is missing, malformed or one of Cloudflare's test keys. In `npm run dev` it may be empty (no security check; the backend must then have no `TURNSTILE_SECRET_KEY` either) or set explicitly to a Cloudflare test key such as `1x00000000000000000000AA`. Validated in `lib/turnstile-config.ts`, which feeds both the contact form and the CSP. |
 | `KILN_TRUSTED_PROXY_HOPS` | `0` | **Server-only.** Number of trusted proxies in front of Next.js that append to `X-Forwarded-For` (see [Admin area](#admin-area)). `0` = ignore that header. |
 
@@ -178,8 +179,17 @@ npm run build
 npm start          # or deploy to any Next.js host
 ```
 
+URLs are validated in `lib/url-config.ts`. A production build or start never falls back to
+`localhost`: it stops with an error that names the missing or invalid variable (the value
+itself is never printed). Values must be plain `https://` URLs without credentials, query
+string or `#fragment`; plain `http://` is accepted only for an explicit loopback address
+(`localhost`, `127.0.0.1`, `[::1]`), for testing a production build locally.
+
 On your hosting provider:
 
+0. Set `SITE_URL` to the website's public address **before** building. No real domain has
+   been chosen yet: once one is bought, set it here, rebuild, and check
+   `/robots.txt`, `/sitemap.xml` and the social preview (`/opengraph-image`).
 1. Set `NEXT_PUBLIC_API_URL` to the public HTTPS address of the backend
    (e.g. `https://api.your-website.example`) **before** building, because the value is
    built into the bundle.
@@ -206,8 +216,11 @@ The backend isn't running, or `NEXT_PUBLIC_API_URL` is wrong. Check
 http://localhost:3001/up (it should be green), then restart `npm run dev`.
 
 **CORS error in the browser console**
-Open the site at exactly `http://localhost:3000` (that's the origin the backend allows by
-default), or add your origin to the backend's `CORS_ALLOWED_ORIGINS` and restart it.
+In development the backend accepts the website from any local port
+(`http://localhost:<port>`, `http://127.0.0.1:<port>`). In production only the origins in
+the backend's `CORS_ALLOWED_ORIGINS` are allowed: add the site's exact `https://` origin and
+restart it. Browsers report a CORS refusal like a network failure, so the form shows
+"We couldn't reach the server"; in development the browser console also logs a hint.
 
 **"You have sent several messages in a short time"**
 The backend allows 5 inquiries per 10 minutes per IP. Wait, or restart the backend in
@@ -225,4 +238,4 @@ Admin sessions last as long as `ADMIN_SESSION_TTL_HOURS` on the backend.
 
 **Port 3000 already in use**
 Another dev server is running. Stop it with `Ctrl+C`, or run `npm run dev -- -p 3002`
-(then add `http://localhost:3002` to the backend's `CORS_ALLOWED_ORIGINS`).
+(a development backend accepts any local port; no CORS change is needed).

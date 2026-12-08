@@ -3,12 +3,16 @@
 // Next.js server. It is never exposed to browser JavaScript and never logged.
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
+import { UrlConfigError, resolveUrl } from "../url-config";
 import { clientIpFromForwardedFor, parseTrustedHops } from "./client-ip";
 
 export const SESSION_COOKIE = "kiln_admin_session";
 
 // Server-only variable (not NEXT_PUBLIC_*): the Rails API as seen from the Next.js server.
-const API_URL = (process.env.KILN_API_URL || "http://localhost:3001").replace(/\/+$/, "");
+// Required in production (next.config.ts also refuses to start the server without it).
+function apiUrl(): string {
+  return resolveUrl("KILN_API_URL", process.env.KILN_API_URL, { production: process.env.NODE_ENV === "production" });
+}
 const TIMEOUT_MS = 10_000;
 
 export type RailsResult = { status: number; body: unknown; retryAfter: string | null }; // status 0 = unreachable
@@ -21,8 +25,17 @@ export async function railsFetch(path: string, init: RailsInit = {}): Promise<Ra
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
   if (init.clientIp) headers["X-Forwarded-For"] = init.clientIp;
 
+  let base: string;
   try {
-    const res = await fetch(`${API_URL}/api/v1${path}`, {
+    base = apiUrl();
+  } catch (error) {
+    // Configuration problem: report it in the server log (no values), treat Rails as unreachable.
+    console.error(`[admin] ${error instanceof UrlConfigError ? error.message : "KILN_API_URL could not be read."}`);
+    return { status: 0, body: null, retryAfter: null };
+  }
+
+  try {
+    const res = await fetch(`${base}/api/v1${path}`, {
       method: init.method ?? "GET",
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),

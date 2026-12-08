@@ -25,7 +25,7 @@ test("production headers", () => {
 });
 
 test("development allows hot reloading and has no HSTS", () => {
-  const h = asMap(securityHeaders({ apiUrl: undefined, production: false }));
+  const h = asMap(securityHeaders({ apiUrl: "http://localhost:3001", production: false }));
   assert.equal(h["Strict-Transport-Security"], undefined);
   assert.match(h["Content-Security-Policy"], /script-src 'self' 'unsafe-inline' 'unsafe-eval'/);
   assert.match(h["Content-Security-Policy"], /connect-src 'self' http:\/\/localhost:3001 ws:/);
@@ -48,4 +48,12 @@ test("Turnstile adds only Cloudflare's script and frame origin", () => {
   assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com(;|$)/);
   assert.match(csp, /connect-src 'self' https:\/\/api\.kiln\.example(;|$)/);
   assert.match(csp, /frame-ancestors 'none'/);
+});
+
+test("without a configured API URL nothing but 'self' may be fetched (no localhost fallback)", () => {
+  for (const production of [true, false]) {
+    const csp = contentSecurityPolicy({ apiUrl: undefined, production });
+    assert.doesNotMatch(csp, /localhost/);
+    assert.match(csp, production ? /connect-src 'self';/ : /connect-src 'self' ws:;/);
+  }
 });

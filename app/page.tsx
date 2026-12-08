@@ -8,6 +8,10 @@ import SelectedWork from "@/components/SelectedWork";
 import Services from "@/components/Services";
 import ServicesTicker from "@/components/ServicesTicker";
 
+// Public Turnstile site key, validated by next.config.ts (lib/turnstile-config.ts) and built
+// into this static page. Empty only in development without a key (check turned off).
+const turnstileSiteKey = process.env.KILN_TURNSTILE_SITE_KEY || undefined;
+
 export default function Home() {
   return (
     <>
@@ -19,7 +23,7 @@ export default function Home() {
         <Services />
         <About />
         <Process />
-        <Contact />
+        <Contact turnstileSiteKey={turnstileSiteKey} />
       </main>
       <Footer />
     </>

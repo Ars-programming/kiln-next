@@ -46,6 +46,7 @@ cp .env.example .env.local
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Base URL of the KILN Rails API used by the browser (contact form). Defaults to `http://localhost:3001` if unset. |
 | `KILN_API_URL` | `http://localhost:3001` | **Server-only.** Base URL of the Rails API used by the Next.js server for the admin area. Never sent to the browser. Defaults to `http://localhost:3001`. |
+| `TURNSTILE_SITE_KEY` | (empty) | Public site key of the Cloudflare Turnstile widget, read at build time. **Required for `npm run build`**: the build fails if it is missing, malformed or one of Cloudflare's test keys. In `npm run dev` it may be empty (no security check; the backend must then have no `TURNSTILE_SECRET_KEY` either) or set explicitly to a Cloudflare test key such as `1x00000000000000000000AA`. Validated in `lib/turnstile-config.ts`, which feeds both the contact form and the CSP. |
 | `KILN_TRUSTED_PROXY_HOPS` | `0` | **Server-only.** Number of trusted proxies in front of Next.js that append to `X-Forwarded-For` (see [Admin area](#admin-area)). `0` = ignore that header. |
 
 Put it in `.env.local` (copy `.env.example`). `.env`, `.env.local` and other `.env.*`
@@ -121,6 +122,11 @@ running a production build.
 3. Spam protection: a hidden honeypot field (`website`) that people never see, and
    `started_at`, the time the form was shown. The backend silently drops honeypot hits
    and submissions sent within 3 seconds.
+   When `TURNSTILE_SITE_KEY` is set, a Cloudflare Turnstile "Security check" is shown above
+   the button. The form is not sent until the check gives a token; the token is sent as
+   `turnstile_token` and the Rails API verifies it with Cloudflare (single use, hostname and
+   action `contact` checked). If verification fails, the widget resets and the visitor sees
+   a short message; the filled-in fields are kept.
 4. Results:
    - `201`: the "Message sent" panel is shown.
    - `422`: the server's messages appear under the matching fields.
@@ -183,6 +189,13 @@ On your hosting provider:
    backend; it is read at run time. Serve the site over HTTPS so the admin cookie is sent
    with the `Secure` flag.
 4. Replace the placeholder email in `lib/data.ts`.
+5. Turnstile: set `TURNSTILE_SITE_KEY` (the widget's public site key) **before** building,
+   because the home page is prerendered at build time; the Content-Security-Policy then also
+   allows `https://challenges.cloudflare.com`. `npm run build` stops with a clear
+   `TURNSTILE_SITE_KEY ...` error if the key is missing, malformed or a Cloudflare test key.
+   Set the matching secret key as `TURNSTILE_SECRET_KEY` on the backend only. Rebuild after
+   changing the site key. (`KILN_TURNSTILE_SITE_KEY` is set internally by `next.config.ts`;
+   do not set it yourself.)
 
 ---
 

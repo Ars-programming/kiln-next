@@ -5,7 +5,10 @@
 
 export type Header = { key: string; value: string };
 
-type Options = { apiUrl?: string; production: boolean };
+/** Cloudflare Turnstile serves its script and challenge iframe from this origin. */
+export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+
+type Options = { apiUrl?: string; production: boolean; turnstile?: boolean };
 
 /** Origin (scheme://host:port) of a URL, or null if it isn't an http(s) URL. */
 export function originOf(url: string | undefined): string | null {
@@ -18,13 +21,19 @@ export function originOf(url: string | undefined): string | null {
   }
 }
 
-export function contentSecurityPolicy({ apiUrl, production }: Options): string {
+export function contentSecurityPolicy({ apiUrl, production, turnstile = false }: Options): string {
   const api = originOf(apiUrl || "http://localhost:3001");
   // Next.js inlines small bootstrap scripts in statically rendered pages, so scripts
   // need 'unsafe-inline' (a nonce would force every page to render dynamically).
   // Scripts from any other origin stay blocked. The dev server also needs eval and
   // a websocket for hot reloading.
-  const script = ["'self'", "'unsafe-inline'", ...(production ? [] : ["'unsafe-eval'"])];
+  // Turnstile (contact form bot check) needs its script and iframe origin, and nothing else.
+  const script = [
+    "'self'",
+    "'unsafe-inline'",
+    ...(production ? [] : ["'unsafe-eval'"]),
+    ...(turnstile ? [TURNSTILE_ORIGIN] : []),
+  ];
   const connect = ["'self'", ...(api ? [api] : []), ...(production ? [] : ["ws:"])];
   return [
     "default-src 'self'",
@@ -33,6 +42,7 @@ export function contentSecurityPolicy({ apiUrl, production }: Options): string {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src ${connect.join(" ")}`,
+    ...(turnstile ? [`frame-src ${TURNSTILE_ORIGIN}`] : []),
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

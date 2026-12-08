@@ -6,6 +6,7 @@ import { PROJECT_TYPES, SITE } from "@/lib/data";
 import Button from "./Button";
 import Container from "./Container";
 import Reveal from "./Reveal";
+import TurnstileWidget, { type TurnstileHandle, type TurnstileStatus } from "./TurnstileWidget";
 
 type Values = { name: string; email: string; company: string; message: string };
 type Errors = Partial<Record<keyof Values, string>>;
@@ -31,6 +32,10 @@ function generalError(result: Exclude<InquiryResult, { ok: true }>): string {
       return "The request took too long. Please try again.";
     case "validation":
       return "Please check the highlighted fields.";
+    case "verification":
+      return "We couldn’t confirm the security check. Please complete it again and resend.";
+    case "verification_unavailable":
+      return `The security check is temporarily unavailable. Please try again in a moment or write to ${SITE.email}.`;
     default:
       return `Something went wrong on our side. Please try again later or write to ${SITE.email}.`;
   }
@@ -41,7 +46,12 @@ const field =
 
 const EMPTY: Values = { name: "", email: "", company: "", message: "" };
 
-export default function Contact() {
+type Props = {
+  /** Public Cloudflare Turnstile site key; when absent the security check is not shown. */
+  turnstileSiteKey?: string;
+};
+
+export default function Contact({ turnstileSiteKey }: Props) {
   const uid = useId();
   const [values, setValues] = useState<Values>(EMPTY);
   const [type, setType] = useState<string>(PROJECT_TYPES[0]);
@@ -52,6 +62,11 @@ export default function Contact() {
   const inFlight = useRef(false);
   const startedAt = useRef<number | null>(null);
   const honeypot = useRef<HTMLInputElement>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileStatus, setTurnstileStatus] = useState<TurnstileStatus>("loading");
+  // True while the only problem shown is "complete the security check": a new token clears it.
+  const awaitingCheck = useRef(false);
 
   // Remember when the form was first shown (client only), for spam timing.
   useEffect(() => {
@@ -71,7 +86,18 @@ export default function Contact() {
     const er = validate(values);
     setErrors(er);
     setFormError(null);
+    awaitingCheck.current = false;
     if (Object.keys(er).length) return;
+
+    if (turnstileSiteKey && !turnstileToken) {
+      awaitingCheck.current = turnstileStatus !== "unavailable";
+      setFormError(
+        turnstileStatus === "unavailable"
+          ? `The security check couldn’t load. Please check your connection or content blocker and refresh the page, or write to ${SITE.email}.`
+          : "Please complete the security check above the button.",
+      );
+      return;
+    }
 
     inFlight.current = true;
     setBusy(true);
@@ -88,6 +114,7 @@ export default function Contact() {
           message: values.message.trim(),
           website: honeypot.current?.value ?? "",
           started_at: startedAt.current ?? undefined,
+          turnstile_token: turnstileToken ?? undefined,
         },
         controller.signal,
       );
@@ -109,6 +136,9 @@ export default function Contact() {
       } else {
         setFormError(generalError(result));
       }
+      // A Turnstile token is single-use: ask for a fresh one unless the request was
+      // stopped before verification (field errors or rate limit).
+      if (result.kind !== "validation" && result.kind !== "rate_limited") turnstile.current?.reset();
     } finally {
       window.clearTimeout(timer);
       inFlight.current = false;
@@ -121,6 +151,7 @@ export default function Contact() {
     setValues(EMPTY);
     setErrors({});
     setFormError(null);
+    setTurnstileToken(null);
     startedAt.current = null;
   };
 
@@ -247,6 +278,27 @@ export default function Contact() {
                   className={`${field} min-h-36 resize-y py-3.5 ${errors.message ? "border-[#ff7a6b]" : "border-fg/15"}`}
                 />
                 <Err id={`${uid}-msg-err`} text={errors.message} />
+
+                {turnstileSiteKey && (
+                  <div className="mb-4">
+                    <span id={`${uid}-check`} className="mb-2 block text-[13px] font-medium text-muted">
+                      Security check
+                    </span>
+                    <TurnstileWidget
+                      ref={turnstile}
+                      siteKey={turnstileSiteKey}
+                      onToken={(t) => {
+                        setTurnstileToken(t);
+                        if (t && awaitingCheck.current) {
+                          awaitingCheck.current = false;
+                          setFormError(null);
+                        }
+                      }}
+                      onStatus={setTurnstileStatus}
+                      describedBy={`${uid}-check`}
+                    />
+                  </div>
+                )}
 
                 {formError && (
                   <p role="alert" className="text-[13px] text-[#ff7a6b]">

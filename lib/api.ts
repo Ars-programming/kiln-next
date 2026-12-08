@@ -13,6 +13,8 @@ export type InquiryPayload = {
   website?: string;
   /** Milliseconds since epoch when the form was first shown. */
   started_at?: number;
+  /** Cloudflare Turnstile token, verified by the backend (when Turnstile is configured). */
+  turnstile_token?: string;
 };
 
 export type FieldErrors = Record<string, string[]>;
@@ -21,6 +23,8 @@ export type InquiryResult =
   | { ok: true }
   | { ok: false; kind: "validation"; fields: FieldErrors; message: string }
   | { ok: false; kind: "rate_limited"; retryAfter: number | null }
+  | { ok: false; kind: "verification" }
+  | { ok: false; kind: "verification_unavailable" }
   | { ok: false; kind: "network" }
   | { ok: false; kind: "timeout" }
   | { ok: false; kind: "server"; status: number };
@@ -49,8 +53,11 @@ export async function submitInquiry(payload: InquiryPayload, signal?: AbortSigna
     return { ok: false, kind: "rate_limited", retryAfter: Number.isFinite(retry) && retry > 0 ? retry : null };
   }
 
-  if (res.status === 422) {
+  if (res.status === 422 || res.status === 503) {
     const body = (await res.json().catch(() => ({}))) as ApiError;
+    if (body.error?.code === "verification_failed") return { ok: false, kind: "verification" };
+    if (body.error?.code === "verification_unavailable") return { ok: false, kind: "verification_unavailable" };
+    if (res.status === 503) return { ok: false, kind: "server", status: 503 };
     return {
       ok: false,
       kind: "validation",

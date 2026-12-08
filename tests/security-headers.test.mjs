@@ -37,3 +37,15 @@ test("the API origin is reduced to scheme, host and port; bad URLs are dropped",
   assert.equal(originOf("not a url"), null);
   assert.match(contentSecurityPolicy({ apiUrl: "not a url", production: true }), /connect-src 'self';/);
 });
+
+test("Turnstile adds only Cloudflare's script and frame origin", () => {
+  const without = contentSecurityPolicy({ apiUrl: "https://api.kiln.example", production: true });
+  assert.doesNotMatch(without, /challenges\.cloudflare\.com/);
+  assert.doesNotMatch(without, /frame-src/);
+
+  const csp = contentSecurityPolicy({ apiUrl: "https://api.kiln.example", production: true, turnstile: true });
+  assert.match(csp, /script-src 'self' 'unsafe-inline' https:\/\/challenges\.cloudflare\.com(;|$)/);
+  assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com(;|$)/);
+  assert.match(csp, /connect-src 'self' https:\/\/api\.kiln\.example(;|$)/);
+  assert.match(csp, /frame-ancestors 'none'/);
+});

@@ -1,9 +1,18 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { TURNSTILE_ACTION, loadTurnstile, widgetSize, type TurnstileApi } from "@/lib/turnstile";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import {
+  LOAD_TIMEOUT_MS,
+  TURNSTILE_ACTION,
+  loadTurnstile,
+  securityCheckFailed,
+  statusAfterLoadTimeout,
+  widgetSize,
+  type TurnstileApi,
+  type TurnstileStatus,
+} from "@/lib/turnstile";
 
-export type TurnstileStatus = "loading" | "ready" | "error" | "unavailable";
+export type { TurnstileStatus };
 
 export type TurnstileHandle = {
   /** Clears the current token and asks Cloudflare for a fresh challenge. */
@@ -28,6 +37,13 @@ const TurnstileWidget = forwardRef<TurnstileHandle, Props>(function TurnstileWid
   // Latest callbacks without re-rendering the widget when the parent re-renders.
   const handlers = useRef({ onToken, onStatus });
   handlers.current = { onToken, onStatus };
+  const [status, setStatus] = useState<TurnstileStatus>("loading");
+  const statusRef = useRef<TurnstileStatus>("loading");
+  const report = (next: TurnstileStatus) => {
+    statusRef.current = next;
+    setStatus(next);
+    handlers.current.onStatus?.(next);
+  };
 
   useImperativeHandle(ref, () => ({
     reset() {
@@ -38,7 +54,11 @@ const TurnstileWidget = forwardRef<TurnstileHandle, Props>(function TurnstileWid
 
   useEffect(() => {
     let cancelled = false;
-    handlers.current.onStatus?.("loading");
+    report("loading");
+    // Never leave an empty box: if nothing has rendered in time, show the fallback.
+    const loadTimer = window.setTimeout(() => {
+      if (!cancelled && statusRef.current === "loading") report(statusAfterLoadTimeout("loading"));
+    }, LOAD_TIMEOUT_MS);
 
     loadTurnstile()
       .then((turnstile) => {
@@ -55,28 +75,43 @@ const TurnstileWidget = forwardRef<TurnstileHandle, Props>(function TurnstileWid
             "refresh-expired": "auto",
             callback: (token) => {
               handlers.current.onToken(token);
-              handlers.current.onStatus?.("ready");
+              report("ready");
             },
             "expired-callback": () => handlers.current.onToken(null),
             "timeout-callback": () => handlers.current.onToken(null),
+            // Cloudflare keeps retrying after an error; a later success switches back to "ready".
             "error-callback": () => {
               handlers.current.onToken(null);
-              handlers.current.onStatus?.("error");
+              report("error");
             },
+            "unsupported-callback": () => {
+              handlers.current.onToken(null);
+              report("unavailable");
+            },
+            "before-interactive-callback": () => report("interactive"),
           }) ?? null;
       })
       .catch(() => {
-        if (!cancelled) handlers.current.onStatus?.("unavailable");
+        if (!cancelled) report("unavailable");
       });
 
     return () => {
       cancelled = true;
+      window.clearTimeout(loadTimer);
       if (api.current && widgetId.current) api.current.remove(widgetId.current);
       widgetId.current = null;
     };
   }, [siteKey]);
 
-  return <div ref={container} aria-describedby={describedBy} className="min-h-[65px] w-full" />;
+  // Keep the widget's height while it works; collapse the box when it failed so the
+  // fallback message below is not separated by an empty area.
+  return (
+    <div
+      ref={container}
+      aria-describedby={describedBy}
+      className={securityCheckFailed(status) ? "w-full" : "min-h-[65px] w-full"}
+    />
+  );
 });
 
 export default TurnstileWidget;

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { submitInquiry, type InquiryResult } from "@/lib/api";
 import { PROJECT_TYPES, SITE } from "@/lib/data";
+import { missingTokenMessage, securityCheckFailed } from "@/lib/turnstile";
 import Button from "./Button";
 import Container from "./Container";
 import Reveal from "./Reveal";
@@ -90,12 +91,9 @@ export default function Contact({ turnstileSiteKey }: Props) {
     if (Object.keys(er).length) return;
 
     if (turnstileSiteKey && !turnstileToken) {
-      awaitingCheck.current = turnstileStatus !== "unavailable";
-      setFormError(
-        turnstileStatus === "unavailable"
-          ? `The security check couldn’t load. Please check your connection or content blocker and refresh the page, or write to ${SITE.email}.`
-          : "Please complete the security check above the button.",
-      );
+      // Cleared automatically if the check later succeeds (Cloudflare retries after errors).
+      awaitingCheck.current = true;
+      setFormError(missingTokenMessage(turnstileStatus, SITE.email));
       return;
     }
 
@@ -297,6 +295,19 @@ export default function Contact({ turnstileSiteKey }: Props) {
                       onStatus={setTurnstileStatus}
                       describedBy={`${uid}-check`}
                     />
+                    {securityCheckFailed(turnstileStatus) && (
+                      <p role="alert" className="text-[13px] leading-relaxed text-[#ff7a6b]">
+                        The security check couldn’t load. Please check your connection or content blocker and
+                        refresh the page, or write to us at{" "}
+                        <a
+                          href={`mailto:${SITE.email}`}
+                          className="font-medium text-fg underline underline-offset-2 transition-colors hover:text-accent"
+                        >
+                          {SITE.email}
+                        </a>
+                        .
+                      </p>
+                    )}
                   </div>
                 )}
 

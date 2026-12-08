@@ -15,8 +15,9 @@ The contact form sends inquiries to the KILN Rails API in `../kiln-backend`.
 5. [Scripts](#scripts)
 6. [Project structure](#project-structure)
 7. [How the contact form works](#how-the-contact-form-works)
-8. [Production build and deployment](#production-build-and-deployment)
-9. [Troubleshooting](#troubleshooting)
+8. [Admin area](#admin-area)
+9. [Production build and deployment](#production-build-and-deployment)
+10. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -43,7 +44,8 @@ cp .env.example .env.local
 
 | Variable | Example | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Base URL of the KILN Rails API. Defaults to `http://localhost:3001` if unset. |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Base URL of the KILN Rails API used by the browser (contact form). Defaults to `http://localhost:3001` if unset. |
+| `KILN_API_URL` | `http://localhost:3001` | **Server-only.** Base URL of the Rails API used by the Next.js server for the admin area. Never sent to the browser. Defaults to `http://localhost:3001`. |
 
 Put it in `.env.local` (copy `.env.example`). `.env`, `.env.local` and other `.env.*`
 files are ignored by Git; only `.env.example` is committed.
@@ -132,6 +134,29 @@ The backend stores the inquiry in PostgreSQL and emails the studio. See
 
 ---
 
+## Admin area
+
+The studio admin lives at http://localhost:3000/admin (both servers must be running).
+There is no sign-up page: admins are created on the backend with `bin/rails admin:create`
+(see `../kiln-backend/README.md`).
+
+- **Pages:** `/admin/login`, `/admin` (overview with counts and the 5 latest inquiries),
+  `/admin/inquiries` (search, status tabs, pagination, mark read/unread, archive/restore)
+  and `/admin/inquiries/:id` (full message, contact details, reply by email).
+- **How the session is kept:** the browser never sees the API token. `POST /api/admin/login`
+  (a Next.js route handler) sends the credentials to Rails from the server and stores the
+  returned token in the httpOnly, `SameSite=Strict` cookie `kiln_admin_session` (`Secure` in
+  production). Every admin page and `/api/admin/*` handler forwards it to Rails as a bearer
+  token using `KILN_API_URL`. Logging out revokes the token in Rails and clears the cookie.
+- **Protection:** `middleware.ts` sends visitors without a session cookie to the login page
+  and adds `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`
+  to every `/admin` and `/api/admin` response. The panel layout asks Rails to confirm the
+  session on every request; if Rails rejects it you are sent to `/admin/login?expired=1`.
+  `POST`/`PATCH` requests from another origin are refused with `403`.
+- **Code:** pages in `app/admin/`, route handlers in `app/api/admin/`, components in
+  `components/admin/`, helpers in `lib/admin/` (`server.ts` is used only on the server).
+
 ## Production build and deployment
 
 ```bash
@@ -146,7 +171,10 @@ On your hosting provider:
    built into the bundle.
 2. On the backend, add the website's exact origin (e.g. `https://your-website.example`)
    to `CORS_ALLOWED_ORIGINS`.
-3. Replace the placeholder email in `lib/data.ts`.
+3. Set `KILN_API_URL` (server-only) to the address at which the Next.js server reaches the
+   backend; it is read at run time. Serve the site over HTTPS so the admin cookie is sent
+   with the `Secure` flag.
+4. Replace the placeholder email in `lib/data.ts`.
 
 ---
 
@@ -169,6 +197,10 @@ Restart `npm run dev`. For production, rebuild with `npm run build`.
 
 **`npm run build` breaks a running dev server**
 They share `.next`. Stop `npm run dev` first, build, then start it again.
+
+**The admin area keeps sending me to the login page**
+The backend is not running, `KILN_API_URL` is wrong, or your session expired (log in again).
+Admin sessions last as long as `ADMIN_SESSION_TTL_HOURS` on the backend.
 
 **Port 3000 already in use**
 Another dev server is running. Stop it with `Ctrl+C`, or run `npm run dev -- -p 3002`

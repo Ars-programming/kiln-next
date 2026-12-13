@@ -4,6 +4,9 @@
 
 Independent digital studio website. Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 3.
 
+**Live demo:** https://kiln-digital-studio.vercel.app (website on Vercel, API on Render, database on Neon;
+the free API server sleeps when idle, so the first request can take about a minute).
+
 The contact form sends inquiries to the KILN Rails API in `../kiln-backend`.
 
 ![KILN home page: "Digital design with intent."](docs/screenshots/hero.png)

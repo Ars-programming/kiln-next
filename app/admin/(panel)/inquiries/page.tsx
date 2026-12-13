@@ -31,6 +31,7 @@ export default async function InquiriesPage({ searchParams }: Props) {
 
   const { data: inquiries, meta } = await loadAdmin<Inquiry[]>(`/admin/inquiries?${railsQueryString(query)}`);
   const page = meta as PageMeta;
+  const deleted = get("deleted") === "1";
 
   return (
     <div className="flex flex-col gap-8">
@@ -38,6 +39,12 @@ export default async function InquiriesPage({ searchParams }: Props) {
         <p className="eyebrow mb-3">Inquiries</p>
         <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Inbox</h1>
       </div>
+
+      {deleted && (
+        <p role="status" className="w-fit rounded-full border border-fg/15 bg-fg/5 px-4 py-2 text-sm text-fg/90">
+          Inquiry deleted.
+        </p>
+      )}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <nav aria-label="Filter by status" className="-mx-1 flex gap-1 overflow-x-auto px-1">

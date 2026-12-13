@@ -127,7 +127,7 @@ export function relay(result: RailsResult): NextResponse {
   return NextResponse.json(result.body, { status: result.status });
 }
 
-/** Authenticated GET/PATCH proxy used by the admin route handlers. */
+/** Authenticated GET/PATCH/DELETE proxy used by the admin route handlers. */
 export async function proxy(req: NextRequest, path: string, init: Omit<RailsInit, "token" | "clientIp"> = {}) {
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   if (!token || token.length > 200) return unauthorized();

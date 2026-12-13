@@ -1,8 +1,61 @@
 # KILN
 
+[![CI](https://github.com/Ars-programming/kiln-next/actions/workflows/ci.yml/badge.svg)](https://github.com/Ars-programming/kiln-next/actions/workflows/ci.yml)
+
 Independent digital studio website. Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 3.
 
 The contact form sends inquiries to the KILN Rails API in `../kiln-backend`.
+
+![KILN home page: "Digital design with intent."](docs/screenshots/hero.png)
+
+| Contact form | Mobile |
+| --- | --- |
+| ![Contact form](docs/screenshots/contact-form.png) | <img src="docs/screenshots/mobile-home.png" alt="Home page on a phone" width="260"> |
+
+| Admin overview | Admin inbox |
+| --- | --- |
+| ![Admin overview with inquiry statistics](docs/screenshots/admin-dashboard.png) | ![Admin inbox with search, status tabs and actions](docs/screenshots/admin-inbox.png) |
+
+![Deleting an inquiry asks for confirmation first](docs/screenshots/admin-delete-confirmation.png)
+
+All names and companies in the screenshots are fictional sample data (`bin/rails demo:seed`).
+
+### At a glance
+
+KILN is a full-stack portfolio project: the website of a fictional design studio plus the tools
+the studio would use to handle new business.
+
+- **Marketing site**: responsive, animated one-page site (hero, concept work, services, about,
+  process, contact) with a branded 404 page. Works from phones to wide desktops.
+- **Contact form**: browser and server validation, spam protection (honeypot, timing check,
+  Cloudflare Turnstile), loading, success and error states, no double submissions.
+- **Admin panel** (`/admin`): login, overview statistics, inbox with search, status tabs and
+  pagination, read/unread (opening an inquiry marks it read), archive/restore, permanent
+  delete with confirmation, reply by email.
+- **Backend**: Rails 8 API + PostgreSQL with email notifications (see `../kiln-backend`).
+- **Quality**: 40 frontend and 183 backend tests; type check, tests, production build and
+  dependency audit run on every push (GitHub Actions).
+
+```mermaid
+flowchart LR
+  visitor([Visitor]) --> site[Next.js website]
+  admin([Studio admin]) --> panel[Admin pages and /api/admin route handlers]
+  site -->|POST /api/v1/inquiries| api[Rails API]
+  panel -->|Bearer token, server-side only| api
+  api --> db[(PostgreSQL)]
+  api -->|background job| mail[Email to the studio]
+```
+
+**Key decisions**
+
+- **The admin token never reaches the browser.** Next.js route handlers keep it in an
+  httpOnly, `SameSite=Strict` cookie and call Rails from the server.
+- **Two CSRF layers** for admin changes: the strict cookie plus an `Origin` check that a forged
+  `X-Forwarded-Host` cannot satisfy.
+- **No secrets in the frontend.** Only public values (`NEXT_PUBLIC_API_URL`, the Turnstile
+  site key) reach the bundle; builds fail with a clear message on a missing or invalid URL or key.
+- **Accessible by default**: semantic landmarks, labelled form errors, visible focus, reduced
+  motion respected, a confirmation step with focus on "Cancel" before anything is deleted.
 
 ---
 
@@ -95,7 +148,11 @@ npm run dev        # development server, http://localhost:3000
 npm run build      # production build
 npm start          # serve the production build (after npm run build)
 npm run typecheck  # TypeScript check (tsc --noEmit)
+npm test           # unit tests (Node's built-in test runner, tests/*.test.mjs)
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the type check, the tests, a production build
+(with placeholder public values, no secrets) and `npm audit` on every push and pull request.
 
 `npm run build` and `npm run dev` share the `.next` folder. Stop the dev server before
 running a production build.
@@ -107,6 +164,7 @@ running a production build.
 - Content: `lib/data.ts`. Sections: `components/`.
 - API client: `lib/api.ts` (`submitInquiry`).
 - Contact form: `components/Contact.tsx`.
+- 404 page: `app/not-found.tsx`.
 - Fonts (Bricolage Grotesque, Manrope) are bundled through `@fontsource-variable/*`, so no
   request to Google Fonts is made at build or run time.
 - `overrides.next.postcss` in `package.json` keeps Next's nested PostCSS on a patched version.
@@ -150,7 +208,9 @@ There is no sign-up page: admins are created on the backend with `bin/rails admi
 
 - **Pages:** `/admin/login`, `/admin` (overview with counts and the 5 latest inquiries),
   `/admin/inquiries` (search, status tabs, pagination, mark read/unread, archive/restore)
-  and `/admin/inquiries/:id` (full message, contact details, reply by email).
+  and `/admin/inquiries/:id` (full message, contact details, reply by email, permanent delete
+  after a confirmation step). Opening an unread inquiry marks it read; "Mark unread" undoes it.
+  For a demo with realistic content, run `bin/rails demo:seed` in the backend (fictional data).
 - **How the session is kept:** the browser never sees the API token. `POST /api/admin/login`
   (a Next.js route handler) sends the credentials to Rails from the server and stores the
   returned token in the httpOnly, `SameSite=Strict` cookie `kiln_admin_session` (`Secure` in

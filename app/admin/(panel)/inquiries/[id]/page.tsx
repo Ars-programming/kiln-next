@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import DeleteInquiry from "@/components/admin/DeleteInquiry";
+import MarkReadOnOpen from "@/components/admin/MarkReadOnOpen";
 import StatusActions from "@/components/admin/StatusActions";
 import { formatDateTime } from "@/lib/admin/format";
 import { loadAdmin } from "@/lib/admin/session";
@@ -32,6 +34,7 @@ export default async function InquiryPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-8">
+      <MarkReadOnOpen id={inquiry.id} status={inquiry.status} />
       <Link href="/admin/inquiries" className="w-fit text-sm font-semibold text-muted transition-colors hover:text-accent">
         ← All inquiries
       </Link>
@@ -69,6 +72,9 @@ export default async function InquiryPage({ params }: Props) {
           >
             Reply by email
           </a>
+          <div className="border-t border-line pt-6">
+            <DeleteInquiry id={inquiry.id} name={inquiry.name} />
+          </div>
         </aside>
       </div>
     </div>

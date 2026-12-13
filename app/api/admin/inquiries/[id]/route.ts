@@ -27,3 +27,11 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   }
   return proxy(req, `/admin/inquiries/${id}`, { method: "PATCH", body: { status: body.status } });
 }
+
+// DELETE /api/admin/inquiries/:id  (permanent; the detail page asks for confirmation first)
+export async function DELETE(req: NextRequest, { params }: Ctx) {
+  if (!isSameOrigin(req)) return forbidden();
+  const id = parseId((await params).id);
+  if (!id) return jsonError(404, "not_found", "The requested resource was not found.");
+  return proxy(req, `/admin/inquiries/${id}`, { method: "DELETE" });
+}
